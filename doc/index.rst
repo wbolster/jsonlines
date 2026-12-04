@@ -64,6 +64,9 @@ Features
   * allows complete control over encoding using a custom ``dumps``
     callable
 
+* :py:func:`~jsonlines.iter_write()` for lazily encoding an iterable as
+  newline-terminated JSON text, for example as a streaming HTTP response
+
 
 Installation
 ============
@@ -137,6 +140,14 @@ object, or multiple objects at once::
   writer.close()
   fp.close()
 
+For a streaming response, :py:func:`jsonlines.iter_write()` lazily yields
+newline-terminated text without requiring a file-like object::
+
+  response = flask.Response(
+      jsonlines.iter_write(objects, compact=True),
+      mimetype="application/jsonl",
+  )
+
 Both readers and writers can be used as a context manager, in which
 case they will be closed automatically. Note that this will not close
 a passed-in file-like object since that object’s life span is
@@ -162,6 +173,8 @@ API
 ===
 
 .. autofunction:: jsonlines.open
+
+.. autofunction:: jsonlines.iter_write
 
 .. autoclass:: jsonlines.Reader
    :members:
