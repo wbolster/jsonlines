@@ -564,6 +564,39 @@ class Writer(ReaderWriterBase):
         return repr_for_fp(self._fp)
 
 
+def iter_write(
+    iterable: Iterable[Any],
+    *,
+    compact: bool = False,
+    sort_keys: bool = False,
+    dumps: Optional[Callable[[Any], str]] = None,
+) -> Iterator[str]:
+    """Yield JSON Lines text for an iterable of JSON-serializable objects.
+
+    Each yielded string contains one JSON value followed by a newline, so the
+    iterator can be used directly as a streaming response body. Unlike
+    :class:`Writer`, this function does not own a file-like object and always
+    yields text. A custom ``dumps`` callable must therefore return ``str``.
+
+    :param iterable: objects to encode, consumed lazily
+    :param compact: whether to use a compact output format
+    :param sort_keys: whether to sort object keys
+    :param dumps: optional custom JSON encoder returning text
+    """
+    if dumps is None:
+        dumps = json.JSONEncoder(
+            ensure_ascii=False,
+            separators=(",", ":") if compact else (", ", ": "),
+            sort_keys=sort_keys,
+        ).encode
+
+    for obj in iterable:
+        line = dumps(obj)
+        if not isinstance(line, str):
+            raise TypeError("dumps must return a string")
+        yield line + "\n"
+
+
 @overload
 def open(
     file: Openable,

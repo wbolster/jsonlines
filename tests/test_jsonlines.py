@@ -7,6 +7,7 @@ import collections
 import io
 import json
 import tempfile
+from typing import Iterator, List
 
 import jsonlines
 import pytest
@@ -253,6 +254,43 @@ def test_custom_dumps_bytes() -> None:
         writer.write(123)
 
     assert fp.getvalue() == b"some bytes\n"
+
+
+def test_iter_write() -> None:
+    objects = ({"b": 2, "a": "é"}, [1, True])
+
+    assert list(jsonlines.iter_write(objects)) == [
+        '{"b": 2, "a": "é"}\n',
+        "[1, true]\n",
+    ]
+    assert list(jsonlines.iter_write(objects, compact=True, sort_keys=True)) == [
+        '{"a":"é","b":2}\n',
+        '[1,true]\n',
+    ]
+    assert list(jsonlines.iter_write([1, 2], dumps=lambda obj: str(obj))) == [
+        "1\n",
+        "2\n",
+    ]
+
+
+def test_iter_write_is_lazy() -> None:
+    seen: List[int] = []
+
+    def objects() -> Iterator[int]:
+        for value in range(2):
+            seen.append(value)
+            yield value
+
+    lines = jsonlines.iter_write(objects())
+    assert seen == []
+    assert next(lines) == "0\n"
+    assert seen == [0]
+
+
+def test_iter_write_requires_text_from_custom_dumps() -> None:
+    lines = jsonlines.iter_write([1], dumps=lambda obj: b"1")  # type: ignore[arg-type]
+    with pytest.raises(TypeError, match="dumps must return a string"):
+        next(lines)
 
 
 def test_custom_loads() -> None:
