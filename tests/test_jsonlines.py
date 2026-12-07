@@ -7,6 +7,7 @@ import collections
 import io
 import json
 import tempfile
+from unittest.mock import patch
 
 import jsonlines
 import pytest
@@ -230,6 +231,17 @@ def test_writer_flags() -> None:
             )
         )
     assert fp.getvalue() == b'{"a":1,"b":2}\n'
+
+
+def test_open_closes_file_if_writer_initialization_raises() -> None:
+    def broken_dumps(_obj: object) -> str:
+        raise ValueError("encoder failed")
+
+    with io.StringIO() as fp:
+        with patch("jsonlines.jsonlines.builtins.open", return_value=fp):
+            with pytest.raises(ValueError, match="encoder failed"):
+                jsonlines.open("unused.jsonl", mode="w", dumps=broken_dumps)
+        assert fp.closed
 
 
 def test_custom_dumps() -> None:
