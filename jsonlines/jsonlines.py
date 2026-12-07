@@ -640,7 +640,6 @@ def open(
 
     cls = Reader if mode == "r" else Writer
     encoding = "utf-8-sig" if mode == "r" else "utf-8"
-    fp = builtins.open(file, mode=mode + "t", encoding=encoding)
     kwargs = dict(
         loads=loads,
         dumps=dumps,
@@ -649,7 +648,12 @@ def open(
         flush=flush,
     )
     kwargs = {key: value for key, value in kwargs.items() if value is not None}
-    instance: Union[Reader, Writer] = cls(fp, **kwargs)
+    fp = builtins.open(file, mode=mode + "t", encoding=encoding)
+    try:
+        instance: Union[Reader, Writer] = cls(fp, **kwargs)
+    except BaseException:
+        fp.close()
+        raise
     instance._should_close_fp = True
     return instance
 
