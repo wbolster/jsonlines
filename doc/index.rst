@@ -154,8 +154,27 @@ calling code. That means no ``.close()`` is needed there::
   with jsonlines.open('input.jsonl') as reader:
       ...
 
-This should be enough to get started. See the API docs below for
-more details.
+Writing strict JSON
+-------------------
+
+The default writer can emit ``NaN``, ``Infinity``, and ``-Infinity`` for
+non-finite floats. These tokens are outside the JSON specification, so
+a strict reader will reject the affected lines. See :rfc:`8259#section-6`.
+To reject non-finite values at write time, pass an encoder with
+``allow_nan=False``::
+
+  import json
+
+  import jsonlines
+
+  encode = json.JSONEncoder(ensure_ascii=False, allow_nan=False).encode
+
+  with jsonlines.open("out.jsonl", mode="w", dumps=encode) as writer:
+      writer.write({"mean": 12.5})
+
+With this encoder, writing a value that contains a non-finite float
+raises :exc:`ValueError` before any part of that line is written.
+
 
 
 API
