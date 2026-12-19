@@ -638,6 +638,11 @@ def open(
     if mode not in {"r", "w", "a", "x"}:
         raise ValueError("'mode' must be either 'r', 'w', 'a', or 'x'")
 
+    # Opening in write mode can truncate the file before Writer gets a
+    # chance to reject a reader-only keyword.
+    if mode != "r" and loads is not None:
+        raise TypeError("'loads' is only supported in read mode")
+
     cls = Reader if mode == "r" else Writer
     encoding = "utf-8-sig" if mode == "r" else "utf-8"
     fp = builtins.open(file, mode=mode + "t", encoding=encoding)

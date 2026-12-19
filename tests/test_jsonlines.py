@@ -7,6 +7,7 @@ import collections
 import io
 import json
 import tempfile
+from pathlib import Path
 
 import jsonlines
 import pytest
@@ -298,6 +299,22 @@ def test_open_and_append_writing() -> None:
             nbytes = writer.write(456)
             assert nbytes == len(str(456)) + 1
         assert fp.read() == b"123\n456\n"
+
+
+def test_open_invalid_writer_options_preserve_file(tmp_path: Path) -> None:
+    path = tmp_path / "records.jsonl"
+    path.write_bytes(SAMPLE_BYTES)
+    with pytest.raises(TypeError):
+        jsonlines.open(path, mode="w", loads=json.loads)
+    assert path.read_bytes() == SAMPLE_BYTES
+
+
+def test_open_invalid_writer_options_do_not_create_file(tmp_path: Path) -> None:
+    path = tmp_path / "records.jsonl"
+    for mode in ("a", "x"):
+        with pytest.raises(TypeError):
+            jsonlines.open(path, mode=mode, loads=json.loads)
+        assert not path.exists()
 
 
 def test_open_invalid_mode() -> None:
